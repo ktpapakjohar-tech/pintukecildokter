@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pintu Kecil Dokter - Alur Bantu Klinis KtPA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* slate-50 */
+        }
+        .form-section {
+            background-color: white;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            transition: all 0.3s ease-in-out;
+        }
+        .form-section h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #1e293b; /* slate-800 */
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid #e2e8f0; /* slate-200 */
+            margin-bottom: 1rem;
+        }
+        label {
+            display: block;
+            font-weight: 500;
+            color: #475569; /* slate-600 */
+            margin-bottom: 0.5rem;
+        }
+        input[type="text"], input[type="date"], input[type="time"], input[type="datetime-local"], select, textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #cbd5e1; /* slate-300 */
+            border-radius: 0.5rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #2563eb; /* blue-600 */
+            box-shadow: 0 0 0 2px #bfdbfe; /* blue-200 */
+        }
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            border: none;
+            text-align: center;
+        }
+        .btn-primary { background-color: #2563eb; color: white; }
+        .btn-primary:hover { background-color: #1d4ed8; }
+        .btn-secondary { background-color: #e2e8f0; color: #1e293b; }
+        .btn-secondary:hover { background-color: #cbd5e1; }
+        .luka-card {
+            border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 1rem;
+            margin-top: 1rem; background-color: #f8fafc;
+        }
+        .btn-hapus {
+            background-color: #ef4444; color: white; padding: 0.25rem 0.75rem;
+            font-size: 0.875rem; border-radius: 0.375rem;
+        }
+        #main-form-content { opacity: 0.5; pointer-events: none; transition: opacity 0.3s; }
+        #main-form-content.active { opacity: 1; pointer-events: auto; }
+        .info-box {
+            background-color: #fffbeb; /* amber-50 */
+            border-left: 4px solid #f59e0b; /* amber-400 */
+            padding: 1rem;
+            color: #92400e; /* amber-800 */
+        }
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 1000; opacity: 0; visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+        }
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+        .modal-content {
+            background-color: white; border-radius: 0.5rem;
+            width: 90%; max-width: 800px; max-height: 90vh;
+            display: flex; flex-direction: column;
+        }
+        .modal-header { padding: 1rem; border-bottom: 1px solid #e5e7eb; font-weight: 600; }
+        .modal-body { padding: 1rem; overflow-y: auto; }
+        .modal-footer { padding: 1rem; border-top: 1px solid #e5e7eb; text-align: right; }
+        
+        details > summary {
+            list-style: none;
+            cursor: pointer;
+            padding: 0.75rem;
+            background-color: #f1f5f9;
+            border-radius: 0.5rem;
+            font-weight: 600;
+        }
+        details > summary::-webkit-details-marker { display: none; }
+        details[open] > summary {
+            background-color: #e2e8f0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="max-w-4xl mx-auto p-4 md:p-8">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-slate-800">Pintu Kecil Dokter</h1>
+            <p class="text-lg text-slate-600 mt-2">Alur Bantu Klinis Terpandu untuk Penanganan Korban KtPA</p>
+        </header>
+
+        <main>
+            <form id="ktpa-form" onsubmit="event.preventDefault();">
+                <section class="form-section bg-yellow-50 border border-yellow-300">
+                    <h2 class="text-yellow-800 border-yellow-200">Perhatian & Persetujuan</h2>
+                    <div class="space-y-4">
+                        <p class="text-yellow-700"><strong>Disclaimer:</strong> Alat bantu ini BUKAN pengganti Visum et Repertum (VeR). Ini adalah alat bantu pembuatan resume medis standar untuk dokumentasi kasus dugaan KtPA di layanan primer. Seluruh data diproses di browser Anda dan tidak disimpan di server manapun.</p>
+                        <div class="flex items-start">
+                            <input type="checkbox" id="disclaimer-consent" class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 mt-1">
+                            <label for="disclaimer-consent" class="ml-2 text-sm text-slate-700">Saya adalah tenaga kesehatan (dokter) yang berwenang dan memahami disclaimer di atas.</label>
+                        </div>
+                    </div>
+                </section>
+
+                <div id="main-form-content">
+                    <section class="form-section">
+                        <h2>1. Identitas & Pemeriksaan</h2>
+                        <div class="grid md:grid-cols-2 gap-6">
+                            <div><label for="nama_pasien">Nama Pasien</label><input type="text" id="nama_pasien" placeholder="Inisial atau Nama Lengkap"></div>
+                            <div><label for="nik_korban">NIK Korban</label><input type="text" id="nik_korban" placeholder="Nomor Induk Kependudukan"></div>
+                            <div><label for="tgl_lahir">Tanggal Lahir</label><input type="date" id="tgl_lahir" onchange="calculateAge()"></div>
+                            <div><label for="usia_pasien">Usia</label><input type="text" id="usia_pasien" placeholder="Akan terisi otomatis" readonly class="bg-slate-100"></div>
+                            <div><label for="no_rm">No. Rekam Medis</label><input type="text" id="no_rm"></div>
+                            <div><label for="nama_faskes">Nama Faskes</label><input type="text" id="nama_faskes" placeholder="Contoh: Puskesmas Kecamatan Setiabudi"></div>
+                            <div><label for="tgl_periksa">Tanggal Pemeriksaan</label><input type="date" id="tgl_periksa" onchange="calculateAge()"></div>
+                            <div><label for="waktu_periksa">Waktu Pemeriksaan</label><input type="time" id="waktu_periksa"></div>
+                            <div class="md:col-span-2">
+                                <label>Nama Pemeriksa</label>
+                                <div id="pemeriksa-container" class="space-y-2">
+                                    <div class="flex gap-2 items-center"><input type="text" class="nama_pemeriksa" placeholder="Nama Lengkap Pemeriksa 1"><input type="text" class="inisial_pemeriksa" placeholder="Inisial (3 Huruf)" maxlength="3" style="width: 120px;"></div>
+                                </div>
+                                <button type="button" onclick="tambahPemeriksa()" class="btn btn-secondary mt-2 text-sm">+ Tambah Pemeriksa</button>
+                            </div>
+                            <div class="md:col-span-2 flex items-start">
+                                <input type="checkbox" id="informed_consent" class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 mt-1">
+                                <label for="informed_consent" class="ml-2 text-sm text-slate-700">Pasien telah memberikan <strong>Informed Consent</strong> untuk pemeriksaan medis dan pencatatan temuan luka.</label>
+                            </div>
+                        </div>
+                    </section>
+                    
+                    <section class="form-section">
+                        <h2>2. Anamnesis Terpandu</h2>
+                        <div class="space-y-6">
+                            <div>
+                                <h3>Anamnesis Utama (5W+1H)</h3>
+                                <p class="text-sm text-slate-500 mb-4">Gunakan bahasa verbatim (kutipan langsung dari pasien) sedapat mungkin.</p>
+                                <div class="space-y-6 p-4 border border-slate-200 rounded-lg">
+                                    <div><label for="anam_what"><strong>WHAT</strong> (Apa yang terjadi? Keluhan utama verbatim)</label><textarea id="anam_what" rows="3" placeholder="Contoh: Pasien mengatakan, 'Saya dipukul oleh suami saya tadi pagi.'"></textarea></div>
+                                    <div class="grid md:grid-cols-2 gap-6">
+                                        <div><label for="anam_who_type"><strong>WHO</strong> (Siapa pelakunya?)</label><select id="anam_who_type"><option>Suami</option><option>Istri</option><option>Orang Tua</option><option>Pacar</option><option>Atasan</option><option>Teman</option><option>Tidak Dikenal</option><option>Lainnya</option></select></div>
+                                        <div><label for="anam_who_name">Identitas Pelaku (jika diketahui)</label><input type="text" id="anam_who_name"></div>
+                                    </div>
+                                    <div class="grid md:grid-cols-2 gap-6">
+                                        <div><label for="anam_when_datetime"><strong>WHEN</strong> (Kapan kejadian terakhir?)</label><input type="datetime-local" id="anam_when_datetime"></div>
+                                        <div><label for="anam_when_freq">Frekuensi (jika berulang)</label><input type="text" id="anam_when_freq" placeholder="Contoh: 'Sudah 3x dalam sebulan terakhir'"></div>
+                                    </div>
+                                    <div><label for="anam_where"><strong>WHERE</strong> (Dimana tempat kejadian?)</label><input type="text" id="anam_where" placeholder="Contoh: 'Di rumah, di kamar tidur'"></div>
+                                    <div><label for="anam_how_kronologi"><strong>HOW</strong> (Bagaimana kronologi kejadian?)</label><textarea id="anam_how_kronologi" rows="4" placeholder="Contoh: 'Awalnya kami bertengkar, lalu dia mendorong saya sampai jatuh...'"></textarea></div>
+                                    <div class="grid md:grid-cols-2 gap-6">
+                                        <div><label for="anam_how_alat">Alat/Senjata yang digunakan</label><select id="anam_how_alat"><option>Tangan Kosong</option><option>Benda Tumpul</option><option>Benda Tajam</option><option>Api</option><option>Lainnya</option></select></div>
+                                        <div><label for="anam_how_alat_detail">Detail Alat (jika ada)</label><input type="text" id="anam_how_alat_detail" placeholder="Contoh: 'Kayu balok'"></div>
+                                    </div>
+                                    <div>
+                                        <label><strong>Pasca-Kejadian</strong> (Tindakan yang dilakukan korban setelah kejadian)</label>
+                                        <textarea id="anam_pasca" rows="3" placeholder="Contoh: 'Saya langsung lari ke kamar mandi, membersihkan luka, ganti baju.'"></textarea>
+                                        <div class="mt-2 space-y-1">
+                                            <div class="flex items-center"><input type="checkbox" id="pasca_mandi" class="h-4 w-4 rounded"><label for="pasca_mandi" class="ml-2 text-sm font-normal">Pasien sudah mandi/cebok (penting untuk kasus seksual)</label></div>
+                                            <div class="flex items-center"><input type="checkbox" id="pasca_pakaian" class="h-4 w-4 rounded"><label for="pasca_pakaian" class="ml-2 text-sm font-normal">Pasien sudah berganti pakaian</label></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <h3 class="mb-4">Skrining Anamnesis Tambahan (Buka jika terindikasi)</h3>
+                                <div class="space-y-2">
+                                    <details>
+                                        <summary>Kekerasan Psikis, Verbal, dan Penelantaran</summary>
+                                        <div class="p-4 bg-slate-50 rounded-b-lg border border-t-0">
+                                            <div class="flex items-center mt-2"><input type="checkbox" id="skrin_ancaman" class="h-4 w-4"><label for="skrin_ancaman" class="ml-2 text-sm font-normal">Ancaman (kekerasan fisik, pembunuhan, menyakiti orang lain/hewan peliharaan)</label></div>
+                                            <div class="flex items-center mt-2"><input type="checkbox" id="skrin_hina" class="h-4 w-4"><label for="skrin_hina" class="ml-2 text-sm font-normal">Penghinaan/perkataan merendahkan martabat</label></div>
+                                            <div class="flex items-center mt-2"><input type="checkbox" id="skrin_isolasi" class="h-4 w-4"><label for="skrin_isolasi" class="ml-2 text-sm font-normal">Isolasi (dilarang bertemu keluarga/teman)</label></div>
+                                            <div class="flex items-center mt-2"><input type="checkbox" id="skrin_ekonomi" class="h-4 w-4"><label for="skrin_ekonomi" class="ml-2 text-sm font-normal">Kekerasan Ekonomi (mengontrol keuangan, melarang bekerja)</label></div>
+                                            <div class="flex items-center mt-2"><input type="checkbox" id="skrin_terlantar" class="h-4 w-4"><label for="skrin_terlantar" class="ml-2 text-sm font-normal">Penelantaran (tidak diberi nafkah/perawatan)</label></div>
+                                            <textarea id="skrin_psikis_detail" class="mt-4" rows="2" placeholder="Detail tambahan..."></textarea>
+                                        </div>
+                                    </details>
+                                    <details>
+                                        <summary>Kekerasan Siber (Cyber Violence)</summary>
+                                         <div class="p-4 bg-slate-50 rounded-b-lg border border-t-0">
+                                            <div class="flex items-center mt-2"><input type="checkbox" id="skrin_siber_konten" class="h-4 w-4"><label for="skrin_siber_konten" class="ml-2 text-sm font-normal">Penyebaran foto/video pribadi tanpa izin (NCII)</label></div>
+                                            <div class="flex items-center mt-2"><input type="checkbox" id="skrin_siber_teror" class="h-4 w-4"><label for="skrin_siber_teror" class="ml-2 text-sm font-normal">Ancaman/teror/pelecehan melalui media online</label></div>
+                                            <div class="flex items-center mt-2"><input type="checkbox" id="skrin_siber_stalking" class="h-4 w-4"><label for="skrin_siber_stalking" class="ml-2 text-sm font-normal">Penguntitan online (cyberstalking)</label></div>
+                                            <textarea id="skrin_siber_detail" class="mt-4" rows="2" placeholder="Detail tambahan..."></textarea>
+                                        </div>
+                                    </details>
+                                    <details>
+                                        <summary>Keterlibatan Zat/Alkohol</summary>
+                                         <div class="p-4 bg-slate-50 rounded-b-lg border border-t-0">
+                                            <div class="flex items-center mt-2"><input type="checkbox" id="skrin_zat_pelaku" class="h-4 w-4"><label for="skrin_zat_pelaku" class="ml-2 text-sm font-normal">Pelaku di bawah pengaruh obat/alkohol saat kejadian</label></div>
+                                            <div class="flex items-center mt-2"><input type="checkbox" id="skrin_zat_korban" class="h-4 w-4"><label for="skrin_zat_korban" class="ml-2 text-sm font-normal">Korban di bawah pengaruh obat/alkohol saat kejadian</label></div>
+                                            <textarea id="skrin_zat_detail" class="mt-4" rows="2" placeholder="Detail jenis zat/alkohol jika diketahui..."></textarea>
+                                        </div>
+                                    </details>
+                                    <details>
+                                        <summary>Skrining Tindak Pidana Perdagangan Orang (TPPO)</summary>
+                                         <div class="p-4 bg-slate-50 rounded-b-lg border border-t-0">
+                                            <p class="text-sm text-slate-500 mb-2">Ajukan pertanyaan secara sensitif dan amati tanda-tanda non-verbal.</p>
+                                            <div class="flex items-center mt-2"><input type="checkbox" id="skrin_tppo_bebas" class="h-4 w-4"><label for="skrin_tppo_bebas" class="ml-2 text-sm font-normal">Korban merasa tidak bebas untuk pergi atau meninggalkan lokasi?</label></div>
+                                            <div class="flex items-center mt-2"><input type="checkbox" id="skrin_tppo_dokumen" class="h-4 w-4"><label for="skrin_tppo_dokumen" class="ml-2 text-sm font-normal">Dokumen identitas (KTP/Paspor) ditahan oleh orang lain?</label></div>
+                                            <div class="flex items-center mt-2"><input type="checkbox" id="skrin_tppo_kerja" class="h-4 w-4"><label for="skrin_tppo_kerja" class="ml-2 text-sm font-normal">Dipaksa bekerja/melakukan sesuatu di luar kehendak (eksploitasi)?</label></div>
+                                            <div class="flex items-center mt-2"><input type="checkbox" id="skrin_tppo_utang" class="h-4 w-4"><label for="skrin_tppo_utang" class="ml-2 text-sm font-normal">Memiliki jeratan utang yang tidak wajar kepada pelaku/perekrut?</label></div>
+                                            <textarea id="skrin_tppo_detail" class="mt-4" rows="2" placeholder="Detail temuan lain yang mencurigakan..."></textarea>
+                                        </div>
+                                    </details>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                    
+                    <section class="form-section">
+                        <h2>3. Pemeriksaan Fisik Umum</h2>
+                        <div class="grid md:grid-cols-2 gap-6">
+                            <div><label for="status_psikologis">Status Psikologis</label><select id="status_psikologis"><option>Tenang & Kooperatif</option><option>Cemas</option><option>Menangis</option><option>Marah</option><option>Tidak Kooperatif</option><option>Lainnya</option></select></div>
+                        </div>
+                         <div class="mt-6 grid md:grid-cols-5 gap-4">
+                            <div><label for="pf_kesadaran">Kesadaran</label><input type="text" id="pf_kesadaran" placeholder="Compos Mentis"></div>
+                            <div><label for="pf_td">TD (mmHg)</label><input type="text" id="pf_td" placeholder="120/80"></div>
+                            <div><label for="pf_nadi">Nadi (x/m)</label><input type="text" id="pf_nadi" placeholder="80"></div>
+                            <div><label for="pf_rr">RR (x/m)</label><input type="text" id="pf_rr" placeholder="18"></div>
+                            <div><label for="pf_suhu">Suhu (°C)</label><input type="text" id="pf_suhu" placeholder="36.5"></div>
+                        </div>
+                    </section>
+                    
+                    <section class="form-section">
+                        <h2>4. Status Lokalis (Deskripsi Luka)</h2>
+                        <div class="info-box mb-6">
+                            <div class="flex items-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                                <h3 class="font-bold">PENTING: SOP Dokumentasi Foto Perlukaan</h3>
+                            </div>
+                            <ul class="list-disc list-inside text-sm mt-2 ml-4">
+                                <li>Ambil foto <strong>tegak lurus</strong> dari luka.</li>
+                                <li>Sertakan foto <strong>keseluruhan (zoom out)</strong> dan <strong>detail (zoom in)</strong> dengan penggaris.</li>
+                                <li><strong>Wajib sertakan label</strong> pada setiap foto (nama/inisial korban, tgl & jam periksa, inisial pemeriksa, no. RM).</li>
+                            </ul>
+                        </div>
+                        <div class="space-y-6">
+                            <div><label class="font-semibold text-slate-700">Regio Kepala & Leher</label><div id="kepala-container"></div><button type="button" onclick="tambahLuka('kepala-container')" class="btn btn-secondary mt-2 text-sm">+ Tambahkan Deskripsi Luka</button></div>
+                            <div><label class="font-semibold text-slate-700">Regio Badan (Dada, Perut, Punggung)</label><div id="badan-container"></div><button type="button" onclick="tambahLuka('badan-container')" class="btn btn-secondary mt-2 text-sm">+ Tambahkan Deskripsi Luka</button></div>
+                            <div><label class="font-semibold text-slate-700">Regio Ekstremitas Atas (Lengan, Tangan)</label><div id="atas-container"></div><button type="button" onclick="tambahLuka('atas-container')" class="btn btn-secondary mt-2 text-sm">+ Tambahkan Deskripsi Luka</button></div>
+                            <div><label class="font-semibold text-slate-700">Regio Ekstremitas Bawah (Tungkai, Kaki)</label><div id="bawah-container"></div><button type="button" onclick="tambahLuka('bawah-container')" class="btn btn-secondary mt-2 text-sm">+ Tambahkan Deskripsi Luka</button></div>
+                            <div><label class="font-semibold text-slate-700">Regio Kemaluan & Anus (Jika Diperiksa)</label><div class="flex items-center mb-2"><input type="checkbox" id="genital_skip" class="h-4 w-4 rounded"><label for="genital_skip" class="ml-2 text-sm font-normal">Pemeriksaan tidak dilakukan/tidak diindikasikan.</label></div><div id="genital-container"></div><button type="button" onclick="tambahLuka('genital-container')" class="btn btn-secondary mt-2 text-sm">+ Tambahkan Deskripsi Temuan</button></div>
+                        </div>
+                    </section>
+
+                    <section class="form-section">
+                        <h2>5. Tata Laksana & Tindak Lanjut</h2>
+                        <div class="grid md:grid-cols-2 gap-8">
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="font-semibold text-slate-700">Medikamentosa</label>
+                                    <div class="flex items-center"><input type="checkbox" id="tl_obat_tidak" class="h-4 w-4"><label for="tl_obat_tidak" class="ml-2 text-sm font-normal">Tidak ada obat</label></div>
+                                    <div class="flex items-center"><input type="checkbox" id="tl_perawatan_luka" class="h-4 w-4"><label for="tl_perawatan_luka" class="ml-2 text-sm font-normal">Perawatan luka</label></div>
+                                    <div class="flex items-center mt-2">
+                                        <input type="checkbox" id="tl_obat_ya" class="h-4 w-4">
+                                        <label for="tl_obat_ya" class="ml-2 text-sm font-normal">Diberikan obat:</label>
+                                        <input type="text" id="tl_obat_detail" class="ml-2 flex-grow" placeholder="Contoh: Asam mefenamat 3x500mg" disabled>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="font-semibold text-slate-700">Pengambilan Sampel & Barang Bukti</label>
+                                    <div class="flex items-center"><input type="checkbox" id="tl_bb" class="h-4 w-4"><label for="tl_bb" class="ml-2 text-sm font-normal">Barang bukti diambil (misal: pakaian)</label></div>
+                                    <div class="flex items-center"><input type="checkbox" id="tl_sampel" class="h-4 w-4"><label for="tl_sampel" class="ml-2 text-sm font-normal">Sampel diambil (misal: swab, darah)</label></div>
+                                    <div class="flex items-center"><input type="checkbox" id="tl_rapekit" class="h-4 w-4"><label for="tl_rapekit" class="ml-2 text-sm font-normal">Menggunakan Rape Kit</label></div>
+                                </div>
+                            </div>
+                             <div class="space-y-4">
+                                 <div>
+                                    <label class="font-semibold text-slate-700">Edukasi, Rujukan & Pelaporan</label>
+                                    <div class="flex items-center"><input type="checkbox" id="tl_konseling" class="h-4 w-4"><label for="tl_konseling" class="ml-2 text-sm font-normal">Konseling psikologis awal</label></div>
+                                    <div class="flex items-center"><input type="checkbox" id="tl_edukasi_safety" class="h-4 w-4"><label for="tl_edukasi_safety" class="ml-2 text-sm font-normal">Edukasi <i>safety plan</i></label></div>
+                                    <div class="flex items-center"><input type="checkbox" id="tl_edukasi_hak" class="h-4 w-4"><label for="tl_edukasi_hak" class="ml-2 text-sm font-normal">Edukasi hak-hak korban</label></div>
+                                     <div class="flex items-center mt-2">
+                                        <input type="checkbox" id="tl_rujuk_internal" class="h-4 w-4">
+                                        <label for="tl_rujuk_internal" class="ml-2 text-sm font-normal">Rujuk internal Poli:</label>
+                                        <input type="text" id="tl_rujuk_internal_detail" class="ml-2 flex-grow" placeholder="Contoh: Poli Psikologi" disabled>
+                                    </div>
+                                     <div class="flex items-center mt-2">
+                                        <input type="checkbox" id="tl_rujuk_eksternal" class="h-4 w-4">
+                                        <label for="tl_rujuk_eksternal" class="ml-2 text-sm font-normal">Rujuk eksternal RS/Faskes:</label>
+                                        <input type="text" id="tl_rujuk_eksternal_detail" class="ml-2 flex-grow" placeholder="Contoh: RSUPN Cipto Mangunkusumo" disabled>
+                                    </div>
+                                    <div class="flex items-center"><input type="checkbox" id="tl_rujuk_p2tp2a" class="h-4 w-4"><label for="tl_rujuk_p2tp2a" class="ml-2 text-sm font-normal">Rujuk P2TP2A / UPTD PPA</label></div>
+                                    <div class="flex items-center"><input type="checkbox" id="tl_edukasi_polisi" class="h-4 w-4"><label for="tl_edukasi_polisi" class="ml-2 text-sm font-normal">Edukasi lapor polisi & permintaan VeR</label></div>
+                                    <div class="flex items-center"><input type="checkbox" id="tl_rujuk_rs_ver" class="h-4 w-4"><label for="tl_rujuk_rs_ver" class="ml-2 text-sm font-normal">Rujuk RS untuk VeR</label></div>
+                                </div>
+                                 <div>
+                                    <label for="tl_lain">Lain-lain</label>
+                                    <textarea id="tl_lain" rows="2"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                    
+                    <section class="form-section">
+                        <h2>6. Selesai & Buat Dokumen</h2>
+                        <p class="text-sm text-slate-500 mb-4">Pastikan semua data telah terisi dengan benar. Gunakan tombol pratinjau untuk memeriksa dokumen sebelum mengunduh.</p>
+                        <div class="flex flex-col md:flex-row gap-4 mt-6">
+                             <button type="button" onclick="showPreview()" class="btn btn-secondary flex-grow">Pratinjau Dokumen</button>
+                            <button type="button" onclick="generateReport()" class="btn btn-primary flex-grow">Buat & Download Resume Medis</button>
+                            <button type="reset" class="btn btn-secondary flex-grow">Reset Form</button>
+                        </div>
+                    </section>
+                </div>
+            </form>
+        </main>
+    </div>
+
+    <!-- Preview Modal -->
+    <div id="preview-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span>Pratinjau Dokumen Resume Medis</span>
+                <button onclick="closePreview()" class="float-right font-bold">X</button>
+            </div>
+            <div class="modal-body" id="preview-content">
+            </div>
+            <div class="modal-footer">
+                <button onclick="closePreview()" class="btn btn-secondary">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // --- INITIALIZATION ---
+    document.addEventListener('DOMContentLoaded', function() {
+        const consentCheckbox = document.getElementById('disclaimer-consent');
+        const mainContent = document.getElementById('main-form-content');
+        
+        consentCheckbox.addEventListener('change', function() {
+            mainContent.classList.toggle('active', this.checked);
+        });
+
+        const now = new Date();
+        const date = now.toISOString().substring(0, 10);
+        const time = now.toTimeString().substring(0, 5);
+        document.getElementById('tgl_periksa').value = date;
+        document.getElementById('waktu_periksa').value = time;
+        
+        document.getElementById('tl_obat_ya').addEventListener('change', (e) => {
+            document.getElementById('tl_obat_detail').disabled = !e.target.checked;
+        });
+        document.getElementById('tl_rujuk_internal').addEventListener('change', (e) => {
+            document.getElementById('tl_rujuk_internal_detail').disabled = !e.target.checked;
+        });
+        document.getElementById('tl_rujuk_eksternal').addEventListener('change', (e) => {
+            document.getElementById('tl_rujuk_eksternal_detail').disabled = !e.target.checked;
+        });
+    });
+
+    // --- DYNAMIC FUNCTIONS ---
+    let lukaCounter = 0;
+    let pemeriksaCount = 1;
+
+    function tambahPemeriksa() {
+        if (pemeriksaCount >= 3) { alert("Maksimal 3 pemeriksa."); return; }
+        pemeriksaCount++;
+        const container = document.getElementById('pemeriksa-container');
+        const pemeriksaDiv = document.createElement('div');
+        pemeriksaDiv.className = 'flex gap-2 items-center';
+        pemeriksaDiv.innerHTML = `<input type="text" class="nama_pemeriksa" placeholder="Nama Lengkap Pemeriksa ${pemeriksaCount}"><input type="text" class="inisial_pemeriksa" placeholder="Inisial" maxlength="3" style="width: 120px;"><button type="button" onclick="this.parentElement.remove(); pemeriksaCount--" class="btn-hapus text-xs">X</button>`;
+        container.appendChild(pemeriksaDiv);
+    }
+
+    function tambahLuka(containerId) {
+        lukaCounter++;
+        const container = document.getElementById(containerId);
+        const lukaDiv = document.createElement('div');
+        lukaDiv.className = 'luka-card space-y-4';
+        lukaDiv.id = 'luka-' + lukaCounter;
+        lukaDiv.innerHTML = `<div class="flex justify-between items-center"><p class="font-semibold text-sm text-slate-600">Deskripsi Luka Baru</p><button type="button" onclick="document.getElementById('luka-${lukaCounter}').remove()" class="btn-hapus">Hapus</button></div><div><label class="text-sm">Jenis Luka:</label><select class="jenis-luka"><option>Memar</option><option>Luka Lecet</option><option>Luka Robek</option><option>Bengkak</option><option>Luka Bakar</option><option>Lainnya</option></select></div><div><label class="text-sm">Lokasi Spesifik:</label><input type="text" class="lokasi-luka" placeholder="Contoh: Pipi kiri, 3 cm di bawah mata"></div><div><label class="text-sm">Deskripsi Objektif:</label><textarea rows="3" class="deskripsi-luka" placeholder="Contoh: Tampak luka lecet, bentuk tidak teratur, ukuran 2x1 cm, warna kemerahan, tertutup keropeng tipis."></textarea></div>`;
+        container.appendChild(lukaDiv);
+    }
+    
+    function calculateAge() {
+        const tglLahir = document.getElementById('tgl_lahir').value;
+        const tglPeriksa = document.getElementById('tgl_periksa').value;
+        if (tglLahir && tglPeriksa) {
+            const birthDate = new Date(tglLahir);
+            const checkDate = new Date(tglPeriksa);
+            let years = checkDate.getFullYear() - birthDate.getFullYear();
+            let months = checkDate.getMonth() - birthDate.getMonth();
+            let days = checkDate.getDate() - birthDate.getDate();
+            if (days < 0) { months--; days += new Date(checkDate.getFullYear(), checkDate.getMonth(), 0).getDate(); }
+            if (months < 0) { years--; months += 12; }
+            document.getElementById('usia_pasien').value = `${years} tahun, ${months} bulan, ${days} hari`;
+        }
+    }
+
+    // --- REPORT GENERATION ---
+    function getReportData() {
+        function getValue(id) { return document.getElementById(id).value; }
+        function getChecked(id) { return document.getElementById(id).checked; }
+        
+        const pemeriksaNama = Array.from(document.querySelectorAll('.nama_pemeriksa')).map(el => el.value).filter(Boolean);
+        const pemeriksaInisial = Array.from(document.querySelectorAll('.inisial_pemeriksa')).map(el => el.value).filter(Boolean);
+        let pemeriksaList = pemeriksaNama.map((nama, index) => `${nama} (${pemeriksaInisial[index] || ''})`);
+
+        function getLukaHtml(containerId, regionName) {
+            const container = document.getElementById(containerId);
+            const lukaCards = container.getElementsByClassName('luka-card');
+            if (lukaCards.length === 0) return '';
+            let html = `<h4>${regionName}</h4><ul>`;
+            Array.from(lukaCards).forEach(card => {
+                const jenis = card.querySelector('.jenis-luka').value;
+                const lokasi = card.querySelector('.lokasi-luka').value;
+                const deskripsi = card.querySelector('.deskripsi-luka').value;
+                html += `<li><strong>${jenis} di ${lokasi || '<i>lokasi tidak spesifik</i>'}</strong>: ${deskripsi || '<i>tidak ada deskripsi</i>'}.</li>`;
+            });
+            return html + `</ul>`;
+        }
+        
+        function getSkriningHtml(title, ids, detailId) {
+            let items = [];
+            ids.forEach(item => {
+                if (getChecked(item.id)) items.push(`<li>${item.label}</li>`);
+            });
+            const detail = getValue(detailId);
+            if(items.length === 0 && !detail) return '';
+
+            let html = `<h4>${title}</h4>`;
+            if (items.length > 0) html += `<ul>${items.join('')}</ul>`;
+            if (detail) html += `<p><strong>Detail:</strong> ${detail.replace(/\n/g, '<br>')}</p>`;
+            return html;
+        }
+
+        return {
+            // ... (Blok 1 & 2)
+            nama_pasien: getValue('nama_pasien'), nik_korban: getValue('nik_korban'), tgl_lahir: getValue('tgl_lahir'), usia_pasien: getValue('usia_pasien'), no_rm: getValue('no_rm'), nama_faskes: getValue('nama_faskes'), tgl_periksa: getValue('tgl_periksa'), waktu_periksa: getValue('waktu_periksa'), pemeriksa: pemeriksaList.join(', '), informed_consent: getChecked('informed_consent') ? 'Ya, diberikan' : 'Tidak', anam_what: getValue('anam_what').replace(/\n/g, '<br>'), anam_who_type: getValue('anam_who_type'), anam_who_name: getValue('anam_who_name'), anam_when_datetime: getValue('anam_when_datetime'), anam_when_freq: getValue('anam_when_freq'), anam_where: getValue('anam_where'), anam_how_kronologi: getValue('anam_how_kronologi').replace(/\n/g, '<br>'), anam_how_alat: getValue('anam_how_alat'), anam_how_alat_detail: getValue('anam_how_alat_detail'), anam_pasca: getValue('anam_pasca').replace(/\n/g, '<br>'), pasca_mandi: getChecked('pasca_mandi') ? 'Ya' : 'Tidak', pasca_pakaian: getChecked('pasca_pakaian') ? 'Ya' : 'Tidak',
+            // Anamnesis Skrining
+            skrining_psikis: getSkriningHtml('Kekerasan Psikis, Verbal, & Penelantaran', [{id: 'skrin_ancaman', label:'Ancaman'}, {id: 'skrin_hina', label:'Penghinaan'}, {id: 'skrin_isolasi', label:'Isolasi'}, {id: 'skrin_ekonomi', label:'Kekerasan Ekonomi'}, {id: 'skrin_terlantar', label:'Penelantaran'}], 'skrin_psikis_detail'),
+            skrining_siber: getSkriningHtml('Kekerasan Siber', [{id: 'skrin_siber_konten', label:'Penyebaran konten pribadi tanpa izin'}, {id: 'skrin_siber_teror', label:'Ancaman/teror online'}, {id: 'skrin_siber_stalking', label:'Penguntitan online'}], 'skrin_siber_detail'),
+            skrining_zat: getSkriningHtml('Keterlibatan Zat/Alkohol', [{id: 'skrin_zat_pelaku', label:'Pelaku di bawah pengaruh'}, {id: 'skrin_zat_korban', label:'Korban di bawah pengaruh'}], 'skrin_zat_detail'),
+            skrining_tppo: getSkriningHtml('Skrining TPPO', [{id: 'skrin_tppo_bebas', label:'Merasa tidak bebas pergi'}, {id: 'skrin_tppo_dokumen', label:'Dokumen identitas ditahan'}, {id: 'skrin_tppo_kerja', label:'Dipaksa bekerja/eksploitasi'}, {id: 'skrin_tppo_utang', label:'Jeratan utang tidak wajar'}], 'skrin_tppo_detail'),
+            // ... (Blok 3, 4, 5)
+            status_psikologis: getValue('status_psikologis'), pf_kesadaran: getValue('pf_kesadaran'), pf_td: getValue('pf_td'), pf_nadi: getValue('pf_nadi'), pf_rr: getValue('pf_rr'), pf_suhu: getValue('pf_suhu'), luka_kepala: getLukaHtml('kepala-container', 'Regio Kepala & Leher'), luka_badan: getLukaHtml('badan-container', 'Regio Badan'), luka_atas: getLukaHtml('atas-container', 'Regio Ekstremitas Atas'), luka_bawah: getLukaHtml('bawah-container', 'Regio Ekstremitas Bawah'), genital_skip: getChecked('genital_skip') ? 'Pemeriksaan tidak dilakukan/tidak diindikasikan.' : getLukaHtml('genital-container', 'Regio Kemaluan & Anus'),
+            tl_checklist_sbb: [getChecked('tl_bb')?'<li>Pengambilan barang bukti</li>':'', getChecked('tl_sampel')?'<li>Pengambilan sampel</li>':'', getChecked('tl_rapekit')?'<li>Penggunaan Rape Kit</li>':''].filter(Boolean).join(''),
+            tl_obat: getChecked('tl_obat_tidak') ? 'Tidak ada obat.' : (getChecked('tl_obat_ya') ? `Diberikan obat: ${getValue('tl_obat_detail')}` : 'Tidak ada catatan obat.'),
+            tl_checklist_rtl: [getChecked('tl_perawatan_luka')?'<li>Perawatan luka</li>':'', getChecked('tl_konseling')?'<li>Konseling psikologis awal</li>':'', getChecked('tl_edukasi_safety')?'<li>Edukasi safety plan</li>':'', getChecked('tl_edukasi_hak')?'<li>Edukasi hak korban</li>':'', getChecked('tl_rujuk_internal')?`<li>Rujuk internal: ${getValue('tl_rujuk_internal_detail')}</li>`:'', getChecked('tl_rujuk_eksternal')?`<li>Rujuk eksternal: ${getValue('tl_rujuk_eksternal_detail')}</li>`:'', getChecked('tl_rujuk_p2tp2a')?'<li>Rujuk P2TP2A/UPTD PPA</li>':'', getChecked('tl_edukasi_polisi')?'<li>Edukasi lapor polisi & VeR</li>':'', getChecked('tl_rujuk_rs_ver')?'<li>Rujuk RS untuk VeR</li>':''].filter(Boolean).join(''),
+            tl_lain: getValue('tl_lain').replace(/\n/g, '<br>'),
+        };
+    }
+
+    function createReportHTML(data) {
+        const skriningSection = (data.skrining_psikis || data.skrining_siber || data.skrining_zat || data.skrining_tppo)
+            ? `<h2>E. SKRINING ANAMNESIS TAMBAHAN</h2>${data.skrining_psikis}${data.skrining_siber}${data.skrining_zat}${data.skrining_tppo}`
+            : '';
+
+        return `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Resume Medis KtPA - ${data.nama_pasien}</title>
+            <style>body{font-family:sans-serif;margin:2rem;color:#333}.container{max-width:800px;margin:auto}h1,h2,h3,h4{color:#111;border-bottom:1px solid #eee;padding-bottom:5px;margin-top:2rem}h1{text-align:center;border:none}table{width:100%;border-collapse:collapse;margin-top:1rem}td,th{text-align:left;padding:8px;border:1px solid #ddd}th{background-color:#f2f2f2}p{line-height:1.6}ul{padding-left:20px}</style>
+            </head><body><div class="container">
+                <h1>RESUME MEDIS<br><small>Kasus Dugaan Kekerasan Terhadap Perempuan & Anak (KtPA)</small></h1>
+                <h2>A. IDENTITAS & PEMERIKSAAN</h2>
+                <table>
+                    <tr><th style="width:30%;">Nama Faskes</th><td colspan="3">${data.nama_faskes}</td></tr>
+                    <tr><th>Nama Pasien</th><td>${data.nama_pasien}</td><th>NIK</th><td>${data.nik_korban}</td></tr>
+                    <tr><th>Tanggal Lahir / Usia</th><td>${data.tgl_lahir} (${data.usia_pasien})</td><th>No. RM</th><td>${data.no_rm}</td></tr>
+                    <tr><th>Waktu Pemeriksaan</th><td colspan="3">${data.tgl_periksa} ${data.waktu_periksa}</td></tr>
+                    <tr><th>Nama Pemeriksa</th><td colspan="3">${data.pemeriksa}</td></tr>
+                    <tr><th>Informed Consent</th><td colspan="3">${data.informed_consent}</td></tr>
+                </table>
+                <h2>B. ANAMNESIS (5W+1H)</h2>
+                <h3>Keluhan Utama (Verbatim)</h3><p>${data.anam_what || '<i>Tidak diisi.</i>'}</p>
+                <h3>Kronologi</h3>
+                <table>
+                    <tr><th>Siapa (Pelaku)</th><td>${data.anam_who_type} - ${data.anam_who_name}</td></tr>
+                    <tr><th>Kapan (Kejadian)</th><td>${new Date(data.anam_when_datetime).toLocaleString('id-ID')} (Frekuensi: ${data.anam_when_freq})</td></tr>
+                    <tr><th>Dimana (TKP)</th><td>${data.anam_where}</td></tr>
+                </table>
+                <h3>Bagaimana (Kronologi & Alat)</h3><p>${data.anam_how_kronologi || '<i>Tidak diisi.</i>'}</p>
+                <p><strong>Alat yang digunakan:</strong> ${data.anam_how_alat} (${data.anam_how_alat_detail})</p>
+                <h3>Pasca-Kejadian</h3><p>${data.anam_pasca || '<i>Tidak diisi.</i>'}</p>
+                <ul><li>Sudah mandi/membersihkan diri: <strong>${data.pasca_mandi}</strong></li><li>Sudah berganti pakaian: <strong>${data.pasca_pakaian}</strong></li></ul>
+                <h2>C. PEMERIKSAAN FISIK</h2>
+                <h3>Pemeriksaan Umum & Tanda Vital</h3>
+                <table>
+                    <tr><th>Status Psikologis</th><td>${data.status_psikologis}</td></tr>
+                    <tr><th>Kesadaran</th><td>${data.pf_kesadaran}</td><th>TD</th><td>${data.pf_td} mmHg</td></tr>
+                    <tr><th>Nadi</th><td>${data.pf_nadi} x/menit</td><th>RR</th><td>${data.pf_rr} x/menit</td></tr>
+                    <tr><th>Suhu</th><td colspan="3">${data.pf_suhu} °C</td></tr>
+                </table>
+                <h3>Status Lokalis (Temuan Luka)</h3>${data.luka_kepala}${data.luka_badan}${data.luka_atas}${data.luka_bawah}${data.genital_skip}
+                <h2>D. TATA LAKSANA & TINDAK LANJUT</h2>
+                <h3>Medikamentosa</h3><p>${data.tl_obat}</p>
+                <h3>Pengambilan Sampel & Barang Bukti</h3><ul>${data.tl_checklist_sbb || '<li>Tidak ada tindakan.</li>'}</ul>
+                <h3>Rencana Tindak Lanjut</h3><ul>${data.tl_checklist_rtl || '<li>Tidak ada rencana.</li>'}</ul>
+                <h3>Lain-lain</h3><p>${data.tl_lain || 'Tidak ada catatan.'}</p>
+                ${skriningSection}
+                <br><br><br><p>Dokumen ini dibuat secara digital menggunakan AlurBantu Klinis "Pintu Kecil Dokter" pada ${new Date().toLocaleString('id-ID')}.</p>
+                <p><strong>Dokumen ini adalah Resume Medis dan BUKAN merupakan Visum et Repertum.</strong></p>
+            </div></body></html>`;
+    }
+
+    function showPreview() {
+        if (!document.getElementById('disclaimer-consent').checked) {
+            alert("Harap centang kotak persetujuan disclaimer terlebih dahulu."); return;
+        }
+        const reportData = getReportData();
+        const reportHTML = createReportHTML(reportData);
+        document.getElementById('preview-content').innerHTML = reportHTML;
+        document.getElementById('preview-modal').classList.add('active');
+    }
+
+    function closePreview() {
+        document.getElementById('preview-modal').classList.remove('active');
+        document.getElementById('preview-content').innerHTML = '';
+    }
+
+    function generateReport() {
+        if (!document.getElementById('disclaimer-consent').checked) {
+            alert("Harap centang kotak persetujuan disclaimer terlebih dahulu."); return;
+        }
+        const reportData = getReportData();
+        const reportHTML = createReportHTML(reportData);
+        const blob = new Blob([reportHTML], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const fileName = `Resume_Medis_KtPA_${reportData.nama_pasien.replace(/ /g, '_') || 'pasien'}_${reportData.tgl_periksa}.html`;
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+</script>
+
+</body>
+</html>
+
